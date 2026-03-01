@@ -1,156 +1,159 @@
-import React from "react";
-import {
-  Briefcase,
-  Building,
-  ChevronRight,
-  CheckCircle2,
-  Clock,
-} from "lucide-react";
-
-const MOCK_APPLICATIONS = [
-  {
-    id: 1,
-    company: "Google",
-    role: "Software Engineer",
-    status: "pending",
-    round: "Technical Interview",
-    date: "Oct 24, 2026",
-  },
-  {
-    id: 2,
-    company: "Microsoft",
-    role: "Frontend Developer",
-    status: "passed",
-    round: "Final HR",
-    date: "Oct 12, 2026",
-  },
-  {
-    id: 3,
-    company: "Stripe",
-    role: "Backend Engineer",
-    status: "failed",
-    round: "Online Assessment",
-    date: "Sep 30, 2026",
-  },
-];
+import React, { useEffect, useState } from "react";
+import { apiFetch } from "../../api";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { Briefcase, Building, ChevronRight, CheckCircle2 } from "lucide-react";
 
 const StudentDashboard = () => {
+  const { user } = useAuth();
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    apiFetch("/applications/my")
+      .then(setApplications)
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const getStatusBadge = (app) => {
+    if (!app.roundOutcomes || app.roundOutcomes.length === 0) {
+      return <span className="badge badge-warning">Applied</span>;
+    }
+    const outcomes = app.roundOutcomes;
+    const hasFailed = outcomes.some((o) => o.status === "failed");
+    if (hasFailed)
+      return <span className="badge badge-danger">Not Selected</span>;
+    const pending = outcomes.some((o) => o.status === "pending");
+    if (pending)
+      return <span className="badge badge-warning">In Progress</span>;
+    return <span className="badge badge-success">Passed Rounds</span>;
+  };
+
+  if (loading)
+    return (
+      <div
+        style={{
+          padding: "40px",
+          textAlign: "center",
+          color: "var(--text-secondary)",
+        }}
+      >
+        Loading applications...
+      </div>
+    );
+
   return (
     <div className="animate-fade-in" style={{ display: "grid", gap: "24px" }}>
-      {/* Header section */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
         }}
       >
         <div>
           <h1 style={{ fontSize: "1.8rem", marginBottom: "4px" }}>
-            Your Applications
+            Welcome, {user?.fullName}
           </h1>
-          <p>Track your ongoing placement progress</p>
+          <p>
+            Track your placement applications · {user?.branch} · CGPA{" "}
+            {user?.cgpa}
+          </p>
         </div>
-        <button className="btn-primary">
-          <Briefcase size={18} />
-          Browse Upcoming Offers
-        </button>
+        <div style={{ display: "flex", gap: "12px" }}>
+          {user?.placedOfferId && (
+            <span
+              className="badge badge-success"
+              style={{ padding: "10px 16px", fontSize: "0.85rem" }}
+            >
+              <CheckCircle2 size={14} style={{ marginRight: "6px" }} />
+              Placed!
+            </span>
+          )}
+          {!user?.placedOfferId && (
+            <button
+              className="btn-primary"
+              onClick={() => navigate("/student/offers")}
+            >
+              <Briefcase size={16} />
+              Browse Offers
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Bento Grid */}
+      {/* Stats Row */}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-          gap: "20px",
+          gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+          gap: "16px",
         }}
       >
-        {/* Stats Card */}
-        <div
-          className="glass-panel"
-          style={{
-            padding: "24px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-          }}
-        >
-          <h3
-            style={{
-              fontSize: "1.1rem",
-              color: "var(--text-secondary)",
-              marginBottom: "16px",
-            }}
-          >
-            Application Overview
-          </h3>
-          <div style={{ display: "flex", gap: "24px" }}>
-            <div>
-              <div
-                style={{
-                  fontSize: "2.5rem",
-                  fontWeight: 700,
-                  color: "var(--text-primary)",
-                }}
-              >
-                3
-              </div>
-              <div
-                style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}
-              >
-                Total Applied
-              </div>
+        {[
+          {
+            label: "Total Applied",
+            value: applications.length,
+            color: "var(--text-primary)",
+          },
+          {
+            label: "In Progress",
+            value: applications.filter(
+              (a) => !a.roundOutcomes?.some((o) => o.status === "failed"),
+            ).length,
+            color: "var(--warning)",
+          },
+        ].map((s, i) => (
+          <div key={i} className="glass-panel" style={{ padding: "20px 24px" }}>
+            <div style={{ fontSize: "2rem", fontWeight: 700, color: s.color }}>
+              {s.value}
             </div>
-            <div>
-              <div
-                style={{
-                  fontSize: "2.5rem",
-                  fontWeight: 700,
-                  color: "var(--warning)",
-                }}
-              >
-                1
-              </div>
-              <div
-                style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}
-              >
-                In Progress
-              </div>
-            </div>
-            <div>
-              <div
-                style={{
-                  fontSize: "2.5rem",
-                  fontWeight: 700,
-                  color: "var(--success)",
-                }}
-              >
-                1
-              </div>
-              <div
-                style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}
-              >
-                Selected
-              </div>
+            <div
+              style={{
+                fontSize: "0.85rem",
+                color: "var(--text-secondary)",
+                marginTop: "4px",
+              }}
+            >
+              {s.label}
             </div>
           </div>
-        </div>
+        ))}
+      </div>
 
-        {/* Active Applications list */}
-        <div
-          className="glass-panel"
-          style={{ padding: "24px", gridColumn: "1 / -1" }}
-        >
-          <h3 style={{ fontSize: "1.2rem", marginBottom: "20px" }}>
-            Recent Activity
-          </h3>
-
+      {/* Applications List */}
+      <div className="glass-panel" style={{ padding: "24px" }}>
+        <h3 style={{ fontSize: "1.1rem", marginBottom: "20px" }}>
+          My Applications
+        </h3>
+        {applications.length === 0 ? (
           <div
-            style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+            style={{
+              textAlign: "center",
+              padding: "40px 0",
+              color: "var(--text-secondary)",
+            }}
           >
-            {MOCK_APPLICATIONS.map((app) => (
+            <Briefcase
+              size={40}
+              style={{ opacity: 0.3, marginBottom: "16px" }}
+            />
+            <p>No applications yet. Browse upcoming offers to apply.</p>
+          </div>
+        ) : (
+          <div
+            style={{ display: "flex", flexDirection: "column", gap: "10px" }}
+          >
+            {applications.map((app) => (
               <div
-                key={app.id}
+                key={app._id}
+                onClick={() =>
+                  navigate(`/student/dashboard/${app.offerId?._id}`)
+                }
                 style={{
                   background: "var(--bg-tertiary)",
                   border: "1px solid var(--border-color)",
@@ -159,19 +162,19 @@ const StudentDashboard = () => {
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  transition: "all 0.2s",
                   cursor: "pointer",
+                  transition: "all 0.2s",
                 }}
                 className="row-hover"
               >
                 <div
-                  style={{ display: "flex", alignItems: "center", gap: "16px" }}
+                  style={{ display: "flex", alignItems: "center", gap: "14px" }}
                 >
                   <div
                     style={{
                       background: "var(--bg-secondary)",
-                      width: "48px",
-                      height: "48px",
+                      width: "44px",
+                      height: "44px",
                       borderRadius: "var(--radius-md)",
                       display: "flex",
                       alignItems: "center",
@@ -182,79 +185,32 @@ const StudentDashboard = () => {
                     <Building size={20} color="var(--accent-primary)" />
                   </div>
                   <div>
-                    <h4 style={{ fontSize: "1.05rem", marginBottom: "2px" }}>
-                      {app.role}
+                    <h4 style={{ fontSize: "0.95rem", marginBottom: "2px" }}>
+                      {app.offerId?.DriveName}
                     </h4>
                     <div
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        fontSize: "0.85rem",
+                        fontSize: "0.82rem",
                         color: "var(--text-secondary)",
                       }}
                     >
-                      <span
-                        style={{
-                          fontWeight: 600,
-                          color: "var(--text-primary)",
-                        }}
-                      >
-                        {app.company}
-                      </span>
-                      <span>•</span>
-                      <span>{app.date}</span>
+                      {app.offerId?.companyId?.name} · {app.roleId?.roleName}
                     </div>
                   </div>
                 </div>
-
                 <div
-                  style={{ display: "flex", alignItems: "center", gap: "24px" }}
+                  style={{ display: "flex", alignItems: "center", gap: "16px" }}
                 >
-                  <div style={{ textAlign: "right" }}>
-                    <div
-                      style={{
-                        fontSize: "0.85rem",
-                        color: "var(--text-secondary)",
-                        marginBottom: "4px",
-                      }}
-                    >
-                      Current State
-                    </div>
-                    {app.status === "passed" && (
-                      <span className="badge badge-success">
-                        <CheckCircle2
-                          size={12}
-                          style={{ marginRight: "4px" }}
-                        />{" "}
-                        Selected
-                      </span>
-                    )}
-                    {app.status === "pending" && (
-                      <span className="badge badge-warning">
-                        <Clock size={12} style={{ marginRight: "4px" }} />{" "}
-                        {app.round}
-                      </span>
-                    )}
-                    {app.status === "failed" && (
-                      <span className="badge badge-danger">Rejected</span>
-                    )}
-                  </div>
-                  <ChevronRight size={20} color="var(--text-secondary)" />
+                  {getStatusBadge(app)}
+                  <ChevronRight size={18} color="var(--text-secondary)" />
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        )}
       </div>
 
-      <style>{`
-        .row-hover:hover {
-          background: var(--bg-secondary) !important;
-          border-color: var(--border-hover) !important;
-          transform: translateX(4px);
-        }
-      `}</style>
+      <style>{`.row-hover:hover { background: var(--bg-secondary) !important; border-color: var(--border-hover) !important; }`}</style>
     </div>
   );
 };

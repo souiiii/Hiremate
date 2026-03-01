@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Briefcase, User, Shield, Building2 } from "lucide-react";
 import { loginUser } from "../api/auth";
+import { useAuth } from "../context/AuthContext";
 
 const ROLES = [
   { id: "STUDENT", label: "Student", icon: User },
@@ -9,13 +10,14 @@ const ROLES = [
   { id: "ADMIN", label: "Admin", icon: Shield },
 ];
 
-const Login = ({ onLogin }) => {
+const Login = () => {
   const [activeRole, setActiveRole] = useState("STUDENT");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -24,10 +26,8 @@ const Login = ({ onLogin }) => {
 
     try {
       const data = await loginUser(email, password, activeRole);
-      // store token in localStorage
-      localStorage.setItem("token", data.token);
-      onLogin(data.user);
-      navigate(`/${activeRole.toLowerCase()}`);
+      login(data.token, data.user);
+      navigate(`/${data.user.role.toLowerCase()}`);
     } catch (err) {
       setError(err.message);
     } finally {

@@ -253,4 +253,55 @@ router.patch(
   },
 );
 
+/**
+ * GET /api/offers/recruiter
+ * RECRUITER — active offers for their company.
+ */
+router.get(
+  "/recruiter",
+  verifyToken,
+  requireRole("RECRUITER"),
+  async (req, res) => {
+    try {
+      const recruiter = await User.findById(req.user.id);
+      if (!recruiter.companyId) {
+        return res.json([]);
+      }
+
+      // Find open offers for this company
+      const offers = await Offer.find({
+        companyId: recruiter.companyId,
+        status: "open",
+      }).sort({ createdAt: -1 });
+
+      const enriched = await Promise.all(
+        offers.map(async (offer) => {
+          const [roles, rounds, applications] = await Promise.all([
+            Role.countDocuments({ offerId: offer._id }),
+            Round.find({ offerId: offer._id })
+              .sort({ roundNumber: -1 })
+              .limit(1),
+            Application.countDocuments({
+              offerId: offer._id,
+              status: "applied",
+            }),
+          ]);
+
+          return {
+            ...offer.toObject(),
+            rolesCount: roles,
+            currentRound: rounds.length > 0 ? rounds[0] : null,
+            totalApplicants: applications,
+          };
+        }),
+      );
+
+      res.json(enriched);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server error" });
+    }
+  },
+);
+
 module.exports = router;

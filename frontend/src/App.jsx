@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect } from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -6,58 +6,100 @@ import {
   Navigate,
 } from "react-router-dom";
 
-// Layouts
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import AuthLayout from "./layouts/AuthLayout";
 import MainLayout from "./layouts/MainLayout";
-
-// Pages
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import DashboardRouter from "./pages/DashboardRouter";
 
-function App() {
-  // Mock authentications mechanism
-  // In a real app, this comes from a context or redux store after API verification
-  const [user, setUser] = useState(null);
+// Inner component so it can use useAuth hook (inside AuthProvider)
+function AppInner() {
+  const { user, loading, logout } = useAuth();
 
-  const handleLogin = (userData) => {
-    setUser(userData);
-  };
-
-  const handleLogout = () => {
-    setUser(null);
-  };
+  if (loading) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          height: "100vh",
+          flexDirection: "column",
+          gap: "16px",
+        }}
+      >
+        <div
+          style={{
+            width: "40px",
+            height: "40px",
+            border: "3px solid var(--border-color)",
+            borderTopColor: "var(--accent-primary)",
+            borderRadius: "50%",
+            animation: "spin 0.8s linear infinite",
+          }}
+        />
+        <p style={{ color: "var(--text-secondary)" }}>Loading...</p>
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
+    );
+  }
 
   return (
-    <Router>
-      <Routes>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={user ? `/${user.role.toLowerCase()}` : "/login"}
+            replace
+          />
+        }
+      />
+
+      {/* Auth Routes — redirect if already logged in */}
+      <Route element={<AuthLayout />}>
         <Route
-          path="/"
+          path="/login"
           element={
-            <Navigate
-              to={user ? `/${user.role.toLowerCase()}` : "/login"}
-              replace
-            />
+            user ? (
+              <Navigate to={`/${user.role.toLowerCase()}`} replace />
+            ) : (
+              <Login />
+            )
           }
         />
+        <Route
+          path="/signup"
+          element={
+            user ? (
+              <Navigate to={`/${user.role.toLowerCase()}`} replace />
+            ) : (
+              <Signup />
+            )
+          }
+        />
+      </Route>
 
-        {/* Auth Routes */}
-        <Route element={<AuthLayout />}>
-          <Route path="/login" element={<Login onLogin={handleLogin} />} />
-          <Route path="/signup" element={<Signup />} />
+      {/* Protected Routes */}
+      {user ? (
+        <Route element={<MainLayout onLogout={logout} />}>
+          <Route path="/*" element={<DashboardRouter />} />
         </Route>
+      ) : (
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      )}
+    </Routes>
+  );
+}
 
-        {/* Protected Routes */}
-        {user ? (
-          <Route element={<MainLayout user={user} onLogout={handleLogout} />}>
-            {/* Subrouting depending on the user role */}
-            <Route path="/*" element={<DashboardRouter user={user} />} />
-          </Route>
-        ) : (
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        )}
-      </Routes>
-    </Router>
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <AppInner />
+      </Router>
+    </AuthProvider>
   );
 }
 
