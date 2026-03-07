@@ -40,7 +40,7 @@ router.get("/recruiters", async (req, res) => {
  */
 router.patch("/recruiters/:id/approve", async (req, res) => {
   try {
-    const { approved, companyId } = req.body;
+    const { approved } = req.body;
 
     if (approved !== true && approved !== "denied") {
       return res
@@ -48,25 +48,53 @@ router.patch("/recruiters/:id/approve", async (req, res) => {
         .json({ message: "approved must be true or 'denied'" });
     }
 
-    const updateData = { approved };
-    if (approved === true && companyId) {
-      // Validate company exists
-      const company = await Company.findById(companyId);
-      if (!company) {
-        return res.status(404).json({ message: "Company not found" });
-      }
-      updateData.companyId = companyId;
-    }
-
-    const recruiter = await User.findOneAndUpdate(
-      { _id: req.params.id, role: "RECRUITER" },
-      updateData,
-      { new: true },
-    ).select("-password");
-
+    const recruiter = await User.findOne({
+      _id: req.params.id,
+      role: "RECRUITER",
+    });
     if (!recruiter) {
       return res.status(404).json({ message: "Recruiter not found" });
     }
+
+    if (approved === true) {
+      // Auto-map or create company if pendingCompany exists
+      if (recruiter.pendingCompany && recruiter.pendingCompany.name) {
+        let company = await Company.findOne({
+          $or: [
+            { officialemail: recruiter.pendingCompany.officialemail },
+            {
+              name: {
+                $regex: new RegExp(
+                  "^" + recruiter.pendingCompany.name + "$",
+                  "i",
+                ),
+              },
+            },
+          ],
+        });
+
+        if (!company) {
+          company = new Company({
+            name: recruiter.pendingCompany.name,
+            officialemail: recruiter.pendingCompany.officialemail,
+            companyDesc: recruiter.pendingCompany.companyDesc || "",
+            companyType: recruiter.pendingCompany.companyType || "Product",
+          });
+          await company.save();
+        }
+        recruiter.companyId = company._id;
+      } else if (!recruiter.companyId) {
+        return res
+          .status(400)
+          .json({ message: "Recruiter has no company details to link." });
+      }
+      recruiter.approved = true;
+    } else {
+      recruiter.approved = "denied";
+    }
+
+    await recruiter.save();
+
     res.json({ message: "Recruiter updated", recruiter });
   } catch (err) {
     console.error(err);

@@ -21,6 +21,10 @@ const Signup = () => {
     password: "",
     branch: "CS",
     cgpa: "",
+    companyName: "",
+    companyOfficialEmail: "",
+    companyDesc: "",
+    companyType: "Product",
   });
 
   const [error, setError] = useState("");
@@ -59,6 +63,16 @@ const Signup = () => {
         if (isNaN(payload.cgpa) || payload.cgpa < 0 || payload.cgpa > 10) {
           throw new Error("Invalid CGPA. Must be between 0 and 10.");
         }
+      } else if (activeRole === "RECRUITER") {
+        if (!formData.companyName || !formData.companyOfficialEmail) {
+          throw new Error("Company name and official email are required.");
+        }
+        payload.pendingCompany = {
+          name: formData.companyName,
+          officialemail: formData.companyOfficialEmail,
+          companyDesc: formData.companyDesc,
+          companyType: formData.companyType,
+        };
       }
 
       await registerUser(payload);
@@ -248,25 +262,98 @@ const Signup = () => {
         )}
 
         {activeRole === "RECRUITER" && (
-          <div
-            style={{
-              padding: "16px",
-              background: "var(--bg-tertiary)",
-              borderRadius: "var(--radius-md)",
-              marginBottom: "24px",
-              fontSize: "0.85rem",
-              color: "var(--text-secondary)",
-            }}
-          >
-            <Building2
-              size={16}
-              style={{ marginBottom: "8px", color: "var(--accent-primary)" }}
-            />
-            <p>
-              Note: Recruiter accounts require administrator approval before you
-              can access the dashboard and manage your company's drives.
-            </p>
-          </div>
+          <>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "16px",
+                marginBottom: "16px",
+              }}
+            >
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Company Name *</label>
+                <input
+                  type="text"
+                  name="companyName"
+                  className="input-field"
+                  placeholder="Acme Corp"
+                  value={formData.companyName}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label">Company Type</label>
+                <select
+                  name="companyType"
+                  className="input-field"
+                  value={formData.companyType}
+                  onChange={handleChange}
+                  style={{ appearance: "none" }}
+                >
+                  {["Product", "Service", "Startup", "MNC", "Other"].map(
+                    (t) => (
+                      <option
+                        key={t}
+                        value={t}
+                        style={{ background: "var(--bg-primary)" }}
+                      >
+                        {t}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Official Email *</label>
+              <input
+                type="email"
+                name="companyOfficialEmail"
+                className="input-field"
+                placeholder="contact@acmecorp.com"
+                value={formData.companyOfficialEmail}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: "24px" }}>
+              <label className="form-label">Company Description</label>
+              <textarea
+                name="companyDesc"
+                className="input-field"
+                placeholder="Brief description of the company..."
+                value={formData.companyDesc}
+                onChange={handleChange}
+                rows={2}
+              />
+            </div>
+
+            <div
+              style={{
+                padding: "16px",
+                background: "var(--bg-tertiary)",
+                borderRadius: "var(--radius-md)",
+                marginBottom: "24px",
+                fontSize: "0.85rem",
+                color: "var(--text-secondary)",
+              }}
+            >
+              <Building2
+                size={16}
+                style={{ marginBottom: "8px", color: "var(--accent-primary)" }}
+              />
+              <p>
+                Note: Recruiter accounts require administrator approval before
+                you can access the dashboard and manage your company's drives.
+                The company will be mapped or created by the admin upon
+                approval.
+              </p>
+            </div>
+          </>
         )}
 
         <button

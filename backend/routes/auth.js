@@ -7,7 +7,8 @@ const jwt = require("jsonwebtoken");
 // Signup Route
 router.post("/signup", async (req, res) => {
   try {
-    const { fullName, email, password, role, branch, cgpa } = req.body;
+    const { fullName, email, password, role, branch, cgpa, pendingCompany } =
+      req.body;
 
     // Admins cannot sign up via this endpoint
     if (role === "ADMIN") {
@@ -35,6 +36,9 @@ router.post("/signup", async (req, res) => {
       userData.approved = true;
     } else if (role === "RECRUITER") {
       userData.approved = "pending";
+      if (pendingCompany) {
+        userData.pendingCompany = pendingCompany;
+      }
     }
 
     const newUser = new User(userData);

@@ -24,19 +24,14 @@ const ApproveRecruiters = () => {
     loadData();
   }, []);
 
-  const handleAction = async (id, action, companyId = null) => {
-    if (action === true && !companyId) {
-      alert("Please select a company to assign this recruiter to.");
-      return;
-    }
-
+  const handleAction = async (id, action) => {
     setProcessingId(id);
     setError("");
 
     try {
       await apiFetch(`/admin/recruiters/${id}/approve`, {
         method: "PATCH",
-        body: JSON.stringify({ approved: action, companyId }),
+        body: JSON.stringify({ approved: action }),
       });
       loadData();
     } catch (e) {
@@ -119,7 +114,6 @@ const ApproveRecruiters = () => {
               <RecruiterCard
                 key={r._id}
                 recruiter={r}
-                companies={companies}
                 onAction={handleAction}
                 isProcessing={processingId === r._id}
               />
@@ -229,11 +223,9 @@ const ApproveRecruiters = () => {
   );
 };
 
-const RecruiterCard = ({ recruiter, companies, onAction, isProcessing }) => {
-  const [selectedCompany, setSelectedCompany] = useState("");
-
+const RecruiterCard = ({ recruiter, onAction, isProcessing }) => {
   const handleApprove = () => {
-    onAction(recruiter._id, true, selectedCompany);
+    onAction(recruiter._id, true);
   };
 
   const handleDeny = () => {
@@ -288,6 +280,31 @@ const RecruiterCard = ({ recruiter, companies, onAction, isProcessing }) => {
         </div>
       </div>
 
+      {/* Company Details */}
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "4px",
+          fontSize: "0.85rem",
+          flex: 1,
+          minWidth: "200px",
+        }}
+      >
+        <div style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+          Pending Company:
+        </div>
+        <div style={{ color: "var(--text-secondary)" }}>
+          Name: {recruiter.pendingCompany?.name || "N/A"}
+        </div>
+        <div style={{ color: "var(--text-secondary)" }}>
+          Email: {recruiter.pendingCompany?.officialemail || "N/A"}
+        </div>
+        <div style={{ color: "var(--text-secondary)" }}>
+          Type: {recruiter.pendingCompany?.companyType || "N/A"}
+        </div>
+      </div>
+
       <div
         style={{
           display: "flex",
@@ -296,31 +313,13 @@ const RecruiterCard = ({ recruiter, companies, onAction, isProcessing }) => {
           flexWrap: "wrap",
         }}
       >
-        <select
-          className="input-field"
-          style={{
-            width: "200px",
-            padding: "8px 12px",
-            background: "var(--bg-primary)",
-          }}
-          value={selectedCompany}
-          onChange={(e) => setSelectedCompany(e.target.value)}
-        >
-          <option value="">-- Assign Company --</option>
-          {companies.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-
         <button
           className="btn-primary"
-          disabled={!selectedCompany || isProcessing}
+          disabled={isProcessing}
           onClick={handleApprove}
           style={{ padding: "8px 16px" }}
         >
-          {isProcessing ? "Processing..." : "Approve"}
+          {isProcessing ? "Processing..." : "Approve & Map"}
         </button>
         <button
           className="btn-secondary"

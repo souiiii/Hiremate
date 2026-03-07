@@ -47,8 +47,14 @@ const userSchema = new mongoose.Schema(
     companyId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Company",
-      required: function () {
-        return this.role === "RECRUITER";
+    },
+    pendingCompany: {
+      name: String,
+      officialemail: String,
+      companyDesc: String,
+      companyType: {
+        type: String,
+        enum: ["Product", "Service", "Startup", "MNC", "Other"],
       },
     },
     // placement fields
